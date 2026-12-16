@@ -7,6 +7,8 @@ export const profile = {
   nameJp: 'ゴーラヴ・ミシュラ',
   initials: '桜', // single character shown on the red hanko seal
   role: 'Full Stack Engineer',
+  // Canonical origin for the title, Open Graph tags, sitemap, and JSON-LD. No trailing slash.
+  site: 'https://my-portfolio-steel-five-49.vercel.app',
   tagline:
     'I craft elegant, user-focused web experiences with clean code and thoughtful design — full stack (MERN) and blockchain.',
   email: '', // no address in the old site; mailto stays hidden until this is set

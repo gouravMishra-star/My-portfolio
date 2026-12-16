@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://my-portfolio-steel-five-49.vercel.app/sitemap.xml
