@@ -1,0 +1,75 @@
+:root {
+  --font-display: 'Yuji Syuku', 'Shippori Mincho', serif;
+  --font-serif: 'Shippori Mincho', 'Yuji Syuku', serif;
+  --font-ui: 'Zen Kaku Gothic New', system-ui, sans-serif;
+  --font-antique: 'Zen Antique', 'Shippori Mincho', serif;
+
+  --vermilion: #e2412f;
+  --vermilion-deep: #b32a1c;
+  --gold: #e0bd66;
+  --gold-soft: rgba(224, 189, 102, 0.5);
+  --indigo: #141b3f;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --nav-h: calc(64px + env(safe-area-inset-top, 0px));
+  --dock-h: 0px;
+  --pad: clamp(20px, 5vw, 72px);
+}
+
+/* Night (default) */
+:root,
+[data-theme='night'] {
+  --ink: #f2e9d8;
+  --ink-dim: rgba(242, 233, 216, 0.72);
+  --ink-faint: rgba(242, 233, 216, 0.42);
+  --card: rgba(11, 15, 38, 0.56);
+  --card-solid: #0d1230;
+  --card-line: rgba(224, 189, 102, 0.28);
+  --accent: var(--vermilion);
+  --shadow: 0 20px 60px rgba(2, 4, 18, 0.5);
+  --sil-1: #1b2350;
+  --sil-2: #131a3f;
+  --sil-3: #0c1230;
+  --sil-4: #070a1d;
+  --water-1: #0a1233;
+  --water-2: #050818;
+  --on-accent: #fff6ea;
+}
+
+/* Dawn */
+[data-theme='dawn'] {
+  --ink: #2b1b24;
+  --ink-dim: rgba(43, 27, 36, 0.78);
+  --ink-faint: rgba(43, 27, 36, 0.5);
+  --card: rgba(255, 244, 228, 0.7);
+  --card-solid: #fff3e2;
+  --card-line: rgba(179, 42, 28, 0.3);
+  --accent: var(--vermilion-deep);
+  --shadow: 0 20px 60px rgba(120, 60, 40, 0.22);
+  --sil-1: #c58a93;
+  --sil-2: #9d6a82;
+  --sil-3: #5e4670;
+  --sil-4: #2e2650;
+  --water-1: #f3b79c;
+  --water-2: #8f6b8d;
+  --gold: #b0802a;
+}
+
+/* Sumi-e */
+[data-theme='sumi'] {
+  --ink: #15151a;
+  --ink-dim: rgba(21, 21, 26, 0.8);
+  --ink-faint: rgba(21, 21, 26, 0.5);
+  --card: rgba(241, 236, 224, 0.82);
+  --card-solid: #f1ece0;
+  --card-line: rgba(21, 21, 26, 0.35);
+  --accent: #c2281a;
+  --shadow: 0 16px 44px rgba(0, 0, 0, 0.28);
+  --sil-1: #9a9a98;
+  --sil-2: #6a6a6a;
+  --sil-3: #3a3a3d;
+  --sil-4: #16161a;
+  --water-1: #cfcac0;
+  --water-2: #77746e;
+  --gold: #5a5a5a;
+}
