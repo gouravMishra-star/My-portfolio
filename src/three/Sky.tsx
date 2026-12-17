@@ -33,7 +33,7 @@ void main(){
   float h = max(d.y, 0.0);
   vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.22, h));
   col = mix(col, uTop, smoothstep(0.18, 0.85, h));
-  if (d.y < 0.0) col = mix(uHorizon, uMid*0.6, smoothstep(0.0,-0.4,d.y));
+  if (d.y < 0.0) col = mix(uHorizon, uMid*0.6, smoothstep(0.0,0.4,-d.y));
 
   // thin high clouds
   float cl = fbm(vec3(d.xz/(abs(d.y)+0.35)*1.6 + uTime*0.004, 3.0));
@@ -45,7 +45,7 @@ void main(){
     vec3 sp = d * 260.0;
     vec3 id = floor(sp);
     float r = hash(id);
-    float s = step(0.9972, r) * smoothstep(0.55, 0.0, length(fract(sp)-0.5));
+    float s = step(0.9972, r) * (1.0 - smoothstep(0.0, 0.55, length(fract(sp)-0.5)));
     float tw = 0.65 + 0.35*sin(uTime*(1.5+r*3.0) + r*60.0);
     col += vec3(0.85,0.9,1.0) * s * tw * uStars * smoothstep(0.02,0.35,d.y) * 1.2;
   }
@@ -60,10 +60,14 @@ void main(){
   vec3 md = normalize(uMoonDir);
   float m = dot(d, md);
   float disc = smoothstep(cos(0.058), cos(0.050), m);
-  float craters = fbm(d*26.0) * 0.5 + fbm(d*60.0) * 0.12;
-  vec3 moonSurf = uMoonColor * (0.86 + 0.2*craters);
+
   col += (pow(max(m,0.0), 120.0)*0.55 + pow(max(m,0.0), 18.0)*0.12 + pow(max(m,0.0), 4.0)*0.05) * uMoonColor * uMoonAlpha;
-  col = mix(col, moonSurf*1.6, disc*uMoonAlpha);
+  if (disc*uMoonAlpha > 0.0) {
+    float terrain = fbm(d*58.0) + 0.24*fbm(d*162.0);
+    float limb = smoothstep(0.9983, 1.0, m);
+    vec3 surface = uMoonColor * (0.68 + 0.58*terrain + 0.28*limb);
+    col = mix(col, surface, disc*uMoonAlpha);
+  }
 
   gl_FragColor = vec4(col, 1.0);
 }

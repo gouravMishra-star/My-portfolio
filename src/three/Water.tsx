@@ -20,14 +20,15 @@ function rects() {
   R.forEach(([x0, z0, x1, z1], k) => {
     pos.push(x0, 0, z0, x1, 0, z0, x1, 0, z1, x0, 0, z1)
     const b = k * 4
-    idx.push(b, b + 2, b + 1, b, b + 3, b + 2)
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3)
   })
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3))
   g.setAttribute('normal', new BufferAttribute(new Float32Array(Array.from({ length: 8 }, () => [0, 1, 0]).flat()), 3))
   g.setAttribute('uv', new BufferAttribute(new Float32Array(Array.from({ length: 8 }, (_, i) => [i % 2, (i >> 1) % 2]).flat()), 2))
   g.setIndex(idx)
-  return g
+  // Drei derives the mirror normal from local +Z. Restore the horizontal plane on the mesh.
+  return g.rotateX(Math.PI / 2)
 }
 
 const vert = /* glsl */ `
@@ -65,8 +66,8 @@ void main(){
     if (age > 0.0 && age < 7.0){
       float d = distance(vWorld.xz, r.xz);
       float front = age*1.5;
-      float ring = exp(-pow((d-front)*2.6, 2.0)) * exp(-age*0.55) * smoothstep(0.0, 0.3, age);
-      ring += exp(-pow((d-front*0.62)*3.2, 2.0)) * exp(-age*0.7) * 0.6;
+      float ring = exp(-6.76*(d-front)*(d-front)) * exp(-age*0.55) * smoothstep(0.0, 0.3, age);
+      ring += exp(-10.24*(d-front*0.62)*(d-front*0.62)) * exp(-age*0.7) * 0.6;
       ringSum += ring;
       vec2 dir = normalize(vWorld.xz - r.xz + 1e-4);
       g += dir * ring * 0.18 * cos((d-front)*7.0);
@@ -85,7 +86,7 @@ void main(){
   vec3 col = uSky * fres * 0.55;
   col += lightCol * (spec*2.6 + glitter*0.22) * lightAmt;
   col += uSky * ringSum * 0.4 + vec3(0.9,0.95,1.0) * ringSum * 0.15;
-  col = applyFog(col, dist) * (1.0 - clamp(1.0 - exp(-uFogDensity*uFogDensity*dist*dist), 0.0, 1.0)*0.0);
+  col *= exp(-uFogDensity*uFogDensity*dist*dist);
   gl_FragColor = vec4(col, 1.0);
 }
 `
@@ -140,7 +141,7 @@ export function Water() {
   return (
     <>
       {res > 0 && (
-        <mesh ref={reflector} geometry={geo} position={[0, WATER_Y, 0]} frustumCulled={false}>
+        <mesh ref={reflector} geometry={geo} rotation={[-Math.PI / 2, 0, 0]} position={[0, WATER_Y, 0]} frustumCulled={false}>
           <MeshReflectorMaterial
             resolution={res}
             blur={[260, 80]}
@@ -156,11 +157,11 @@ export function Water() {
         </mesh>
       )}
       {res === 0 && (
-        <mesh ref={reflector} geometry={geo} position={[0, WATER_Y, 0]} frustumCulled={false}>
+        <mesh ref={reflector} geometry={geo} rotation={[-Math.PI / 2, 0, 0]} position={[0, WATER_Y, 0]} frustumCulled={false}>
           <meshStandardMaterial color="#0b1330" roughness={0.25} metalness={0.2} />
         </mesh>
       )}
-      <mesh ref={overlay} geometry={geo} material={mat} position={[0, WATER_Y + 0.003, 0]} frustumCulled={false} renderOrder={5} />
+      <mesh ref={overlay} geometry={geo} rotation={[-Math.PI / 2, 0, 0]} material={mat} position={[0, WATER_Y + 0.003, 0]} frustumCulled={false} renderOrder={5} />
     </>
   )
 }

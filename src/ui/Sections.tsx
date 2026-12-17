@@ -8,6 +8,7 @@ import { InkTitle } from './InkTitle'
 import { Footer } from './Footer'
 
 export function Hero() {
+  const interactive = useStore((s) => s.sceneReady && s.webgl && !s.lite)
   return (
     <section className="chapter hero" data-chapter="gate" id="gate">
       <div className="hero__inner">
@@ -20,14 +21,15 @@ export function Hero() {
         </p>
         <p className="hero__tagline">{profile.tagline}</p>
         <div className="hero__cta">
-          <button className="btn btn--primary" onClick={() => scrollToChapter(1)}>
-            Begin the walk
+          <button className="btn btn--primary" onClick={() => scrollToChapter(3)}>
+            View projects
             <span aria-hidden="true">↓</span>
           </button>
-          <button className="btn btn--ghost" onClick={() => scrollToChapter(3)}>
-            See the work
+          <button className="btn btn--ghost" onClick={() => scrollToChapter(4)}>
+            Contact me
           </button>
         </div>
+        {interactive && <p className="scene-hint">Tap the scenery to stir the petals</p>}
       </div>
       <p className="hero__vertical" lang="ja" aria-hidden="true">
         一夜、一道。
@@ -131,7 +133,7 @@ export function Projects() {
   return (
     <section className="chapter projects" data-chapter="shrine" id="shrine">
       <div className="col col--wide">
-        <ChapterHeading index={3} title="Wishes hung at the shrine" sub="Selected work, written on ema plaques" align="center" />
+        <ChapterHeading index={3} title="Selected projects" sub="Open an ema plaque to explore a project" align="center" />
         <ul className="ema-grid">
           {projects.map((p, i) => (
             <li key={p.title} data-reveal style={{ '--hue': p.hue, '--i': i } as CSSProperties}>
@@ -172,7 +174,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 async function deliver(fd: FormData, endpoint: string | undefined): Promise<boolean> {
   if (endpoint) {
     try {
-      const res = await fetch(endpoint, { method: 'POST', body: fd, headers: { Accept: 'application/json' } })
+      const res = await fetch(endpoint, { signal: AbortSignal.timeout(15000), method: 'POST', body: fd, headers: { Accept: 'application/json' } })
       return res.ok
     } catch {
       return false
@@ -198,16 +200,22 @@ export function Contact() {
     const id = ++attempt.current
     const still = () => attempt.current === id
     const fd = new FormData(formEl)
+    const message = formEl.querySelector('textarea')!
+    if (!message.value.trim()) {
+      message.setCustomValidity('Please enter a message.')
+      message.reportValidity()
+      return
+    }
     audio.sfx('swish')
     setState('folding')
-    await wait(1100)
+    if (endpoint && !useStore.getState().lite) await wait(650)
     if (!still()) return
     setState('flying')
     const ok = await deliver(fd, endpoint)
     if (!still()) return
     if (ok) {
       setState('done')
-      formEl.reset()
+      if (endpoint) formEl.reset()
       await wait(4700)
     } else {
       setState('failed')
@@ -221,22 +229,26 @@ export function Contact() {
       <div className="col col--center">
         <ChapterHeading index={4} title="The sun rises" sub="Send a paper crane, and I will write back" align="center" />
         <Card className="contact__card">
-          <form ref={form} onSubmit={onSubmit} className={`contact is-${state}`}>
-            <label>
-              <span>Name</span>
-              <input name="name" required autoComplete="name" placeholder="Your name" />
-            </label>
-            <label>
-              <span>Email</span>
-              <input name="email" type="email" required autoComplete="email" placeholder="you@example.com" />
-            </label>
-            <label className="full">
-              <span>Message</span>
-              <textarea name="message" required rows={4} placeholder="Tell me about the project, the idea, or just say hello." />
-            </label>
+          {!endpoint && !profile.email ? (
+            <a className="btn btn--primary" href={profile.socials[1].href} target="_blank" rel="noreferrer">Connect on LinkedIn ↗</a>
+          ) : <form ref={form} onSubmit={onSubmit} className={`contact is-${state}`}>
+            <fieldset disabled={state === 'folding' || state === 'flying'}>
+              <label>
+                <span>Name</span>
+                <input name="name" required pattern={String.raw`.*\S.*`} autoComplete="name" placeholder="Your name" />
+              </label>
+              <label>
+                <span>Email</span>
+                <input name="email" type="email" required autoComplete="email" placeholder="you@example.com" />
+              </label>
+              <label className="full">
+                <span>Message</span>
+                <textarea onInput={(e) => e.currentTarget.setCustomValidity('')} name="message" required rows={4} placeholder="Tell me about the project, the idea, or just say hello." />
+              </label>
+            </fieldset>
             <div className="contact__send full">
-              <button className="btn btn--primary" type="submit" disabled={state !== 'idle'}>
-                {state === 'idle' ? 'Fold the crane' : state === 'done' ? 'Sent. Thank you' : state === 'failed' ? 'Could not send' : 'Folding…'}
+              <button className="btn btn--primary" type="submit" aria-live="polite" disabled={state !== 'idle'}>
+                {state === 'idle' ? (endpoint ? 'Send message' : 'Open email app') : state === 'done' ? (endpoint ? 'Sent. Thank you' : 'Send in your email app') : state === 'failed' ? 'Could not send' : state === 'flying' ? 'Sending…' : 'Folding…'}
               </button>
               <Crane state={state} />
               {profile.email && (
@@ -246,11 +258,11 @@ export function Contact() {
               )}
               {state === 'failed' && (
                 <p className="contact__error" role="alert">
-                  The crane did not leave. Please try again.
+                  Delivery unconfirmed. Try again or <a href={profile.socials[1].href} target="_blank" rel="noreferrer">contact me on LinkedIn</a>.
                 </p>
               )}
             </div>
-          </form>
+          </form>}
           <Kintsugi flip />
         </Card>
       </div>

@@ -18,7 +18,7 @@ export type TierSettings = {
 export const TIERS: Record<Tier, TierSettings> = {
   high: { dpr: [1.25, 2], petals: 1500, grass: 14000, bamboo: 420, blossomsPerTip: 12, shadowMap: 2048, reflector: 768, bloom: true, dof: true, noise: true, msaa: 4, sparkles: 90 },
   medium: { dpr: [1, 1.5], petals: 850, grass: 7000, bamboo: 260, blossomsPerTip: 8, shadowMap: 1024, reflector: 512, bloom: true, dof: false, noise: true, msaa: 2, sparkles: 50 },
-  low: { dpr: [1, 1], petals: 320, grass: 2600, bamboo: 150, blossomsPerTip: 4, shadowMap: 0, reflector: 0, bloom: false, dof: false, noise: false, msaa: 2, sparkles: 20 },
+  low: { dpr: [1, 1], petals: 320, grass: 2600, bamboo: 150, blossomsPerTip: 4, shadowMap: 0, reflector: 0, bloom: false, dof: false, noise: false, msaa: 0, sparkles: 20 },
 }
 
 export function detectInitialTier(): Tier {
@@ -27,7 +27,7 @@ export function detectInitialTier(): Tier {
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8
   const cores = navigator.hardwareConcurrency ?? 4
   const small = Math.min(window.innerWidth, window.innerHeight) < 600
-  if (coarse || small) return mem <= 4 || cores <= 4 ? 'low' : 'medium'
+  if (coarse || small) return 'low'
   if (mem <= 4 || cores <= 4) return 'medium'
   return 'high'
 }
@@ -42,7 +42,9 @@ export function higherTier(t: Tier): Tier {
 export function hasWebGL2(): boolean {
   try {
     const c = document.createElement('canvas')
-    return !!(c.getContext('webgl2') || c.getContext('webgl'))
+    const gl = c.getContext('webgl2')
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    return !!gl
   } catch {
     return false
   }

@@ -4,8 +4,8 @@ import { detectInitialTier, prefersReducedMotion, type Tier } from '../lib/quali
 export type Theme = 'night' | 'dawn' | 'sumi'
 
 type Store = {
-  started: boolean
-  setStarted: (v: boolean) => void
+  lite: boolean
+  setLite: (v: boolean) => void
   webgl: boolean
   setWebgl: (v: boolean) => void
   theme: Theme
@@ -20,15 +20,13 @@ type Store = {
   project: number | null
   openProject: (i: number | null) => void
   sceneReady: boolean
-  loadProgress: number
-  setLoadProgress: (v: number) => void
   setSceneReady: (v: boolean) => void
 }
 
 export const useStore = create<Store>((set) => ({
-  started: false,
-  setStarted: (started) => set({ started }),
-  webgl: true,
+  lite: prefersReducedMotion() || !!(navigator as Navigator & { connection?: {saveData?: boolean} }).connection?.saveData,
+  setLite: (lite) => set({ lite, sceneReady: false }),
+  webgl: false,
   setWebgl: (webgl) => set({ webgl }),
   theme: 'night',
   setTheme: (theme) => set({ theme }),
@@ -42,7 +40,5 @@ export const useStore = create<Store>((set) => ({
   project: null,
   openProject: (project) => set({ project }),
   sceneReady: false,
-  loadProgress: 0,
-  setLoadProgress: (loadProgress) => set({ loadProgress }),
   setSceneReady: (sceneReady) => set({ sceneReady }),
 }))

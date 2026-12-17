@@ -31,6 +31,12 @@ export default defineConfig({
   plugins: [react(), portfolioSeo()],
   build: {
     target: 'es2022',
+    // Cache the renderer independently of project copy and scene edits.
+    rolldownOptions: {
+      output: {
+        codeSplitting: { groups: [{ name: 'three', test: /node_modules\/three\/build\// }] },
+      },
+    },
     chunkSizeWarningLimit: 1200,
   },
 })

@@ -10,7 +10,7 @@ type Shot = { back: number; side: number; up: number; ahead: number; lookY: numb
 
 // Camera shots in the samurai's path frame (T = direction of travel, R = to his right).
 const SHOTS: Shot[] = [
-  /* 壱 gate  */ { back: 5.6, side: 1.5, up: 1.35, ahead: 16, lookY: 3.6, fov: 42 },
+  /* 壱 gate  */ { back: 6.25, side: -1.65, up: 1.35, ahead: 16, lookY: 3.8, fov: 48 },
   /* 弐 path  */ { back: 4.6, side: 1.6, up: 1.9, ahead: 7, lookY: 1.7, fov: 46 },
   /* 参 dojo  */ { back: 3.6, side: -2.3, up: 1.15, ahead: 5, lookY: 2.6, fov: 50 },
   /* 肆 shrine */ { back: 7.8, side: 3.2, up: 3.0, ahead: 11, lookY: 3.0, fov: 44 },
@@ -38,7 +38,7 @@ export function CameraRig() {
     const k = smooth(0.62, 1, t)
     for (const key of keys) tmp[key] = lerp(a[key], b[key], k)
 
-    const started = useStore.getState().started
+    const started = useStore.getState().sceneReady
     state.intro = damp(state.intro, started ? 1 : 0, 0.9, dt)
     const aspect = size.width / Math.max(1, size.height)
     const narrow = aspect < 1 ? 1 + (1 - aspect) * 0.9 : 1
@@ -50,12 +50,12 @@ export function CameraRig() {
     const up = tmp.up + (1 - state.intro) * 0.6
     const px = world.pointer.x
     const py = world.pointer.y
-    want.copy(S.pos).addScaledVector(T, -back).addScaledVector(R, tmp.side * (aspect < 1 ? 0.6 : 1) + px * 0.7)
-    want.y += up + py * 0.35 + Math.sin(world.time * 0.35) * 0.05
+    want.copy(S.pos).addScaledVector(T, -back).addScaledVector(R, tmp.side * (aspect < 1 ? 0.18 : 1) + px * 0.42)
+    want.y += up + py * 0.17 + Math.sin(world.time * 0.35) * 0.05
     want.y = Math.max(want.y, groundY(want.x, want.z) + 0.8)
 
     look.copy(S.pos).addScaledVector(T, tmp.ahead).addScaledVector(R, -px * 0.9)
-    look.y += tmp.lookY + py * 0.5
+    look.y += tmp.lookY + (aspect < 1 && i === 0 ? 1.55 * (1 - k) : 0) + py * 0.5
 
     if (!state.init) {
       state.pos.copy(want)

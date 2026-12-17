@@ -11,8 +11,7 @@ type P = { hx: number; hy: number; x: number; y: number; vx: number; vy: number;
 export function InkTitle({ text, size = 120, className = '' }: { text: string; size?: number; className?: string }) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
-  const started = useStore((s) => s.started)
-  const reduced = useStore((s) => s.reduced)
+  const reduced = useStore((s) => s.lite || s.reduced)
   const theme = useStore((s) => s.theme)
   const colorRef = useRef('#f2e9d8')
 
@@ -32,6 +31,7 @@ export function InkTitle({ text, size = 120, className = '' }: { text: string; s
     let mx = -999
     let my = -999
     let alive = true
+    let colLast = ''
     let idleFrames = 0
     let lastH = 0
 
@@ -67,7 +67,7 @@ export function InkTitle({ text, size = 120, className = '' }: { text: string; s
       for (let y = 0; y < off.height; y += step) {
         for (let x = 0; x < off.width; x += step) {
           if (img[(y * off.width + x) * 4 + 3] > 140) {
-            const delay = (x / off.width) * 1.1 + Math.random() * 0.5
+            const delay = (x / off.width) * 0.45 + Math.random() * 0.18
             particles.push({
               hx: x + (Math.random() - 0.5) * step * 0.6,
               hy: y + (Math.random() - 0.5) * step * 0.6,
@@ -97,10 +97,10 @@ export function InkTitle({ text, size = 120, className = '' }: { text: string; s
       raf = requestAnimationFrame(frame)
       if (!particles.length) return
       const t = (now - t0) / 1000
-      if (idleFrames > 90 && mx < -900) return // settled and untouched: stop burning GPU/CPU
+      if (idleFrames > 25 && colLast === colorRef.current) return // settled and untouched: stop burning GPU/CPU
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, W, H)
-      const col = colorRef.current
+      const col = colLast = colorRef.current
       let moving = 0
       for (const p of particles) {
         const k = t - p.delay
@@ -133,21 +133,29 @@ export function InkTitle({ text, size = 120, className = '' }: { text: string; s
     }
 
     const move = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return
       const r = cv.getBoundingClientRect()
+      if (mx !== -999) idleFrames = 0
       mx = e.clientX - r.left
       my = e.clientY - r.top
-      idleFrames = 0
       if (mx < -60 || my < -60 || mx > W + 60 || my > H + 60) mx = my = -999
+      if (mx !== -999) idleFrames = 0
     }
-    const leave = () => (mx = my = -999)
+    const leave = () => {
+      if (mx === -999) return
+      mx = my = -999
+      idleFrames = 0
+    }
     window.addEventListener('pointermove', move, { passive: true })
     window.addEventListener('pointerleave', leave)
+    window.addEventListener('scroll', leave, { passive: true })
 
     const ro = new ResizeObserver(() => {
       const r = el.getBoundingClientRect()
       if (Math.abs(r.width - W) > 8 || Math.abs(window.innerHeight - lastH) > 40) build()
     })
     build().then(() => {
+      if (!alive) return
       raf = requestAnimationFrame(frame)
       ro.observe(el)
     })
@@ -157,11 +165,12 @@ export function InkTitle({ text, size = 120, className = '' }: { text: string; s
       ro.disconnect()
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerleave', leave)
+      window.removeEventListener('scroll', leave)
     }
-  }, [text, size, reduced, started])
+  }, [text, size, reduced])
 
   return (
-    <div ref={wrap} className={`ink-title ${className}`} style={reduced ? { fontSize: size } : undefined}>
+    <div ref={wrap} className={`ink-title ${className}`} key={String(reduced)}>
       <h1 className={reduced ? 'ink-title__text' : 'sr-only'}>{text}</h1>
       {!reduced && <canvas ref={canvas} aria-hidden="true" />}
     </div>

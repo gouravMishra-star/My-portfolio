@@ -1,4 +1,6 @@
-/** Shown instead of the 3D world when WebGL is unavailable: a calm painted night with falling petals (CSS only). */
+import { pagoda, ridge, pine, torii } from '../lib/landscape'
+
+/** The first paint doubles as a still illustration for 2D mode. */
 export function Fallback() {
   const petals = Array.from({ length: 18 }, (_, i) => ({
     left: `${(i * 37) % 100}%`,
@@ -10,8 +12,15 @@ export function Fallback() {
     <div className="fallback" aria-hidden="true">
       <div className="fallback__moon" />
       <svg viewBox="0 0 1600 400" preserveAspectRatio="xMidYMax slice" className="fallback__hills">
-        <path d="M0 260 C240 160 420 300 700 210 S1200 140 1600 250 V400 H0Z" fill="var(--sil-2)" />
-        <path d="M0 320 C300 250 520 340 860 290 S1300 250 1600 330 V400 H0Z" fill="var(--sil-4)" />
+        <path fill="var(--sil-1)" d={ridge(2, 222, 195, .14)} />
+        <path fill="var(--sil-2)" d={ridge(8, 272, 144, .16)} />
+        <path fill="var(--sil-3)" d={pagoda(975, 300, 1.28)} />
+        <path fill="var(--sil-3)" d={ridge(4, 314, 100, .25)} />
+        <path fill="var(--vermilion-deep)" d={torii(790, 364, 1.6)} />
+        <path fill="var(--sil-4)" d={ridge(5, 365, 60, .24)} />
+        {[558, 648, 675, 866, 898, 1055, 1082, 1140, 1220].map((x, i) =>
+          <path key={x} fill="var(--sil-4)" d={pine(x, 359, .52 + (i * 7 % 5) * .16)} />
+        )}
       </svg>
       {petals.map((p, i) => (
         <i key={i} className="fallback__petal" style={{ left: p.left, animationDelay: p.delay, animationDuration: p.dur, width: p.size, height: p.size * 0.7 }} />

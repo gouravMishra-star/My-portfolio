@@ -1,4 +1,4 @@
-import { CHAPTERS } from '../state/world'
+import { CHAPTERS } from '../state/chapters'
 import { useStore, type Theme } from '../state/store'
 import { audio } from '../lib/audio'
 import { scrollToChapter } from '../lib/scroll'
@@ -17,10 +17,13 @@ export function Nav() {
   const setTheme = useStore((s) => s.setTheme)
   const sound = useStore((s) => s.sound)
   const setSound = useStore((s) => s.setSound)
-  const started = useStore((s) => s.started)
+  const lite = useStore((s) => s.lite)
+  const webgl = useStore((s) => s.webgl)
+  const ready = useStore((s) => s.sceneReady)
+  const setLite = useStore((s) => s.setLite)
 
   return (
-    <header className={`nav ${started ? 'is-on' : ''}`}>
+    <header className="nav is-on">
       <button className="nav__brand" onClick={() => scrollToChapter(0)} aria-label="Back to the gate">
         <Hanko char={profile.initials} size={34} />
         <span className="nav__name">{profile.name}</span>
@@ -46,9 +49,9 @@ export function Nav() {
       </nav>
 
       <div className="nav__tools">
-        <div className="theme" role="radiogroup" aria-label="Theme">
+        <div className="theme" role="group" aria-label="Theme">
           {THEMES.map((t) => (
-            <button key={t.id} role="radio" aria-checked={theme === t.id} className={theme === t.id ? 'is-active' : ''} title={t.label} aria-label={t.label} onClick={() => setTheme(t.id)}>
+            <button key={t.id} aria-pressed={theme === t.id} className={theme === t.id ? 'is-active' : ''} title={t.label} aria-label={t.label} onClick={() => setTheme(t.id)}>
               <span className="theme__kanji" lang="ja" aria-hidden="true">
                 {t.kanji}
               </span>
@@ -56,6 +59,13 @@ export function Nav() {
             </button>
           ))}
         </div>
+        {webgl && (
+          <button className="scene-switch" aria-pressed={!lite} aria-label="3D scene"
+            title={lite ? 'Enable 3D scene' : 'Switch to still illustration'}
+            onClick={() => setLite(!lite)}>
+            {lite ? '2D' : ready ? '3D' : '3D…'}
+          </button>
+        )}
         <button
           className={`sound ${sound ? 'is-on' : ''}`}
           aria-pressed={sound}

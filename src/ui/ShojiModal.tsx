@@ -8,35 +8,48 @@ import { Hanko } from './bits'
 /** Project details slide open like shoji doors. */
 export function ShojiModal() {
   const idx = useStore((s) => s.project)
-  const close = useStore((s) => s.openProject)
-  const closeBtn = useRef<HTMLButtonElement>(null)
+  const open = useStore((s) => s.openProject)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const visible = idx !== null
   const p = idx === null ? null : projects[idx]
 
   useEffect(() => {
-    if (idx === null) return
+    const el = dialog.current
+    if (!visible || !el) return
+    const previous = document.activeElement
     lenis?.stop()
-    closeBtn.current?.focus()
-    const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        audio.sfx('slide')
-        close(null)
-      }
-    }
-    window.addEventListener('keydown', key)
+    el.showModal()
     return () => {
-      window.removeEventListener('keydown', key)
+      el.close()
       lenis?.start()
+      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true })
     }
-  }, [idx, close])
+  }, [visible])
 
-  if (!p) return null
+  if (!p || idx === null) return null
+  const browse = (step: number) => {
+    audio.sfx('swish')
+    open((idx + step + projects.length) % projects.length)
+    dialog.current?.querySelector('article')?.scrollTo(0, 0)
+  }
   return (
-    <div className="shoji" role="dialog" aria-modal="true" aria-label={p.title} style={{ '--hue': p.hue } as CSSProperties}>
-      <div className="shoji__scrim" onClick={() => close(null)} />
+    <dialog ref={dialog} className="shoji" aria-label={p.title} data-lenis-prevent
+      onCancel={() => open(null)}
+      onKeyDown={(event) => {
+        if (event.key === 'ArrowRight') browse(1)
+        if (event.key === 'ArrowLeft') browse(-1)
+      }}
+      style={{ '--hue': p.hue } as CSSProperties}>
+      <div className="shoji__scrim" onClick={() => open(null)} />
       <div className="shoji__door shoji__door--l" aria-hidden="true" />
       <div className="shoji__door shoji__door--r" aria-hidden="true" />
       <article className="shoji__panel">
-        <button ref={closeBtn} className="shoji__close" onClick={() => close(null)} aria-label="Close">
+        <div className="pager">
+          <button onClick={() => browse(-1)} aria-label="Previous project">←</button>
+          <span aria-live="polite">{idx + 1} / {projects.length}<span className="sr-only"> {p.title}</span></span>
+          <button onClick={() => browse(1)} aria-label="Next project">→</button>
+        </div>
+        <button className="shoji__close" onClick={() => open(null)} aria-label="Close">
           ✕
         </button>
         <p className="eyebrow" lang="ja">
@@ -67,6 +80,6 @@ export function ShojiModal() {
         </div>
         <Hanko char={p.year.slice(2)} size={44} className="shoji__hanko" />
       </article>
-    </div>
+    </dialog>
   )
 }

@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { CHAPTERS } from '../state/world'
+import { CHAPTERS } from '../state/chapters'
 
 /** Red vermilion seal with a slightly rough edge. */
 export function Hanko({ char, size = 56, className = '', title }: { char: string; size?: number; className?: string; title?: string }) {

@@ -10,7 +10,7 @@ export const profile = {
   // Canonical origin for the title, Open Graph tags, sitemap, and JSON-LD. No trailing slash.
   site: 'https://my-portfolio-steel-five-49.vercel.app',
   tagline:
-    'I craft elegant, user-focused web experiences with clean code and thoughtful design — full stack (MERN) and blockchain.',
+    'I build web apps, trading tools and wallets with React, Node.js and Solana.',
   email: '', // no address in the old site; mailto stays hidden until this is set
   // The contact crane POSTs to VITE_FORM_ENDPOINT (Getform). Without it, and with an email above, it opens mailto:.
   socials: [

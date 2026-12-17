@@ -1,9 +1,9 @@
 import { Suspense, useEffect, useMemo, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { PerformanceMonitor, Sparkles, useProgress } from '@react-three/drei'
-import { Group, NoToneMapping, PCFSoftShadowMap, Plane, Raycaster, Vector2, Vector3 } from 'three'
+import { PerformanceMonitor, Sparkles } from '@react-three/drei'
+import { Group, NoToneMapping, PCFShadowMap, Plane, Raycaster, Vector2, Vector3 } from 'three'
 import { useStore } from '../state/store'
-import { TIERS, higherTier, lowerTier } from '../lib/quality'
+import { TIERS, detectInitialTier, higherTier, lowerTier } from '../lib/quality'
 import { WATER_Y, TORII_GATE_U, TORII_SHRINE_U } from '../lib/path'
 import { addRipple, triggerGust, world } from '../state/world'
 import { damp } from '../lib/rng'
@@ -29,20 +29,12 @@ const ray = new Raycaster()
 const ndc = new Vector2()
 const hit = new Vector3()
 
-function ProgressBridge() {
-  const { progress } = useProgress()
-  const set = useStore((s) => s.setLoadProgress)
-  useEffect(() => set(progress), [progress, set])
-  return null
-}
-
 /** Advances world time + smoothed pointer, signals readiness once shaders are compiled. */
 function Ticker() {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
   const camera = useThree((s) => s.camera)
   const setSceneReady = useStore((s) => s.setSceneReady)
-  const frames = useRef(0)
   const reduced = useStore((s) => s.reduced)
 
   useEffect(() => {
@@ -62,7 +54,6 @@ function Ticker() {
     world.time += reduced ? dt * 0.35 : dt
     world.pointer.x = damp(world.pointer.x, raw.x, 5, dt)
     world.pointer.y = damp(world.pointer.y, raw.y, 5, dt)
-    frames.current++
   }, -10)
   return null
 }
@@ -80,11 +71,12 @@ function Interaction() {
       return p && p.distanceTo(camera.position) < 70 ? p : null
     }
     const move = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return
       raw.x = (e.clientX / window.innerWidth) * 2 - 1
       raw.y = -(e.clientY / window.innerHeight) * 2 + 1
       world.pointer.down = e.buttons > 0
       const now = performance.now()
-      if (!reduced && now - last > 160 && world.samurai.u < 92) {
+      if (!reduced && now - last > 160 && (world.samurai.u < 92 || world.samurai.u > 160)) {
         last = now
         const p = toWater(e.clientX, e.clientY)
         if (p) addRipple(p.x, p.z)
@@ -92,7 +84,7 @@ function Interaction() {
     }
     const down = (e: PointerEvent) => {
       const el = e.target as HTMLElement | null
-      if (el?.closest('a,button,input,textarea,select,label,[data-no-gust]')) return
+      if (el?.closest('dialog,a,button,input,textarea,select,label,[data-no-gust]')) return
       const wp = toWater(e.clientX, e.clientY)
       if (wp) addRipple(wp.x, wp.z)
       ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1)
@@ -129,14 +121,32 @@ function Fireflies() {
 export function Experience() {
   const tier = useStore((s) => s.tier)
   const setTier = useStore((s) => s.setTier)
-  const started = useStore((s) => s.started)
+  const started = useStore((s) => s.sceneReady)
+  const paused = useStore((s) => s.project !== null)
+  useEffect(() => {
+    const capQuality = () => {
+      const ceiling = detectInitialTier()
+      if (ceiling === 'low' || (ceiling === 'medium' && useStore.getState().tier === 'high')) setTier(ceiling)
+    }
+    capQuality()
+    window.addEventListener('resize', capQuality)
+    return () => window.removeEventListener('resize', capQuality)
+  }, [setTier])
   const t = TIERS[tier]
   const spots = useMemo(lanternSpots, [])
 
   return (
     <Canvas
       className="stage"
-      shadows={t.shadowMap > 0 ? { type: PCFSoftShadowMap } : false}
+      aria-hidden="true"
+      style={{ opacity: started ? 1 : 0 }}
+      frameloop={paused ? 'never' : 'always'}
+      onCreated={({ gl }) => {
+        gl.domElement.addEventListener('webglcontextlost', () => {
+          if (gl.domElement.isConnected) useStore.getState().setWebgl(false)
+        }, { once: true })
+      }}
+      shadows={t.shadowMap > 0 ? { type: PCFShadowMap } : false}
       dpr={t.dpr}
       camera={{ fov: 42, near: 0.1, far: 1200, position: [0, 3, 12] }}
       gl={{ antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false, toneMapping: NoToneMapping }}
@@ -145,10 +155,9 @@ export function Experience() {
       <PerformanceMonitor
         flipflops={3}
         onDecline={() => started && setTier(lowerTier(useStore.getState().tier))}
-        onIncline={() => started && setTier(higherTier(useStore.getState().tier))}
+        onIncline={() => started && useStore.getState().tier !== detectInitialTier() && setTier(higherTier(useStore.getState().tier))}
         onFallback={() => setTier('low')}
       />
-      <ProgressBridge />
       <Suspense fallback={null}>
         <Ticker />
         <Interaction />

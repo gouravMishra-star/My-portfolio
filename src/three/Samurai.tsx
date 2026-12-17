@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
-import { AnimationMixer, Bone, Group, LoopRepeat, Mesh, Object3D, Quaternion, Vector3 } from 'three'
+import { AnimationMixer, Bone, CanvasTexture, Group, LoopRepeat, Mesh, Object3D, Quaternion, Vector3 } from 'three'
 import { world } from '../state/world'
 import { damp, smooth } from '../lib/rng'
 import { placeAt, tangentAt, targetU, SAMURAI_END_U } from '../lib/path'
@@ -30,6 +30,17 @@ function angleDelta(a: number, b: number) {
 
 export function Samurai() {
   const gltf = useGLTF(URL)
+  const contact = useMemo(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 64
+    const ctx = canvas.getContext('2d')!
+    const shade = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
+    shade.addColorStop(0, 'rgba(10,5,14,.67)')
+    shade.addColorStop(1, 'rgba(10,5,14,0)')
+    ctx.fillStyle = shade
+    ctx.fillRect(0, 0, 64, 64)
+    return new CanvasTexture(canvas)
+  }, [])
   const group = useRef<Group>(null)
   const offs = useRef({ Spine01: new Quaternion(), Head: new Quaternion() }).current
   const state = useRef({ phase: IDLE_PHASE, v: 0, run: 0, moving: false, yaw: 0, init: false, breath: 0 })
@@ -121,7 +132,7 @@ export function Samurai() {
 
     // ---- placement
     placeAt(S.u, 0, S.pos)
-    S.pos.y = groundY(S.pos.x, S.pos.z) + 0.02
+    S.pos.y = groundY(S.pos.x, S.pos.z) + 0.05
     tangentAt(S.u, S.tangent)
     const g = group.current
     if (g) {
@@ -149,6 +160,10 @@ export function Samurai() {
 
   return (
     <group ref={group}>
+      <mesh position={[0, .008, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[1.36, 1.04]} />
+        <meshBasicMaterial map={contact} transparent depthWrite={false} />
+      </mesh>
       <primitive object={scene} />
     </group>
   )

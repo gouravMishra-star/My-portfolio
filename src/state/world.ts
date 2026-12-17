@@ -2,21 +2,12 @@ import { Vector3, Vector4 } from 'three'
 
 // Hot, per-frame shared state. Deliberately NOT in React state: it is written/read inside rAF loops.
 
-export const CHAPTERS = [
-  { id: 'gate', kanji: '壱', jp: '門', en: 'Gate', label: 'Home', minVh: 150 },
-  { id: 'path', kanji: '弐', jp: '道', en: 'Path', label: 'About', minVh: 270 },
-  { id: 'dojo', kanji: '参', jp: '技', en: 'Dojo', label: 'Skills', minVh: 240 },
-  { id: 'shrine', kanji: '肆', jp: '作', en: 'Shrine', label: 'Work', minVh: 320 },
-  { id: 'dawn', kanji: '伍', jp: '暁', en: 'Dawn', label: 'Contact', minVh: 190 },
-] as const
+import { scrollState } from './chapters'
+export { chapterAt } from './chapters'
 
 export const world = {
-  /** raw scroll progress 0..1 */
-  progress: 0,
-  /** scroll velocity in progress/s (signed) */
-  velocity: 0,
-  /** chapter boundaries as progress fractions, length = CHAPTERS.length + 1 */
-  starts: [0, 0.18, 0.4, 0.6, 0.8, 1] as number[],
+  get progress() { return scrollState.progress },
+  get velocity() { return scrollState.velocity },
   time: 0,
   samurai: {
     u: 0,
@@ -44,13 +35,4 @@ export function triggerGust(pos: Vector3, power = 1) {
   world.gust.pos.copy(pos)
   world.gust.t = 0
   world.gust.power = power
-}
-
-export function chapterAt(p: number) {
-  const s = world.starts
-  let i = 0
-  for (let k = 0; k < CHAPTERS.length; k++) if (p >= s[k]) i = k
-  const a = s[i]
-  const b = s[i + 1]
-  return { i, t: b > a ? Math.min(1, Math.max(0, (p - a) / (b - a))) : 0 }
 }

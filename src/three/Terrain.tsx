@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { BufferAttribute, CanvasTexture, Color, PlaneGeometry, RepeatWrapping, SRGBColorSpace, Vector3 } from 'three'
-import { PATH_LENGTH, WATER_Y, inLake, pathInfo, placeAt, terrainHeight } from '../lib/path'
+import { PATH_LENGTH, WATER_Y, inLake, pathInfo, placeAt, tangentAt, terrainHeight } from '../lib/path'
 import { fbm2, lerp, mulberry32, smooth } from '../lib/rng'
 
 export const TERRAIN = { x0: -170, x1: 170, z0: 80, z1: -390, sx: 136, sz: 188 }
@@ -22,7 +22,7 @@ function makeStoneTexture() {
   c.width = 512
   c.height = 512
   const g = c.getContext('2d')!
-  g.fillStyle = '#6f6c66'
+  g.fillStyle = '#45403c'
   g.fillRect(0, 0, 512, 512)
   const rnd = mulberry32(21)
   // slabs: 2 columns x 4 rows with offset joints
@@ -38,6 +38,11 @@ function makeStoneTexture() {
       const shade = 96 + rnd() * 40
       g.fillStyle = `rgb(${shade},${shade - 3},${shade - 8})`
       g.fillRect(a + 4, r * h + 4, b - a - 8, h - 8)
+      // Catch the light along the worn upper edge of each slab.
+      g.fillStyle = 'rgba(255,244,223,.19)'
+      g.fillRect(a + 5, r * h + 4, b - a - 10, 3)
+      g.fillStyle = 'rgba(27,24,21,.26)'
+      g.fillRect(a + 5, (r + 1) * h - 7, b - a - 10, 3)
       // speckle + moss
       for (let i = 0; i < 260; i++) {
         const s = 70 + rnd() * 80
@@ -115,10 +120,12 @@ export function PathRibbon() {
     const uv: number[] = []
     const idx: number[] = []
     const p = new Vector3()
+    const entrance = tangentAt(0)
     for (let i = 0; i <= n; i++) {
       const u = i * step - 6
       for (const side of [-1, 1]) {
         placeAt(Math.max(0, Math.min(PATH_LENGTH, u)), side * half, p)
+        if (u < 0) p.addScaledVector(entrance, u)
         pos.push(p.x, 0.045, p.z)
         uv.push(side < 0 ? 0 : 1, u / 2.4)
       }
@@ -146,7 +153,7 @@ export function PathRibbon() {
   }, [geo])
   return (
     <mesh geometry={geo} receiveShadow>
-      <meshStandardMaterial map={map} roughness={0.9} metalness={0} side={2} color={lerpColor()} />
+      <meshStandardMaterial map={map} bumpMap={map} bumpScale={0.034} roughnessMap={map} roughness={1} metalness={0} side={2} color={lerpColor()} />
     </mesh>
   )
 }

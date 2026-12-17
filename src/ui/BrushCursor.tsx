@@ -27,7 +27,14 @@ export function BrushCursor() {
     let x = -100
     let y = -100
     let raf = 0
+    let lastMove = 0
     const move = (e: PointerEvent) => {
+      lastMove = performance.now()
+      if (!raf) {
+        x = e.clientX
+        y = e.clientY
+        raf = requestAnimationFrame(loop)
+      }
       tx = e.clientX
       ty = e.clientY
     }
@@ -36,6 +43,12 @@ export function BrushCursor() {
       return light ? '40,24,32' : '255,236,214'
     }
     const loop = (now: number) => {
+      if (now - lastMove > 850) {
+        ctx.clearRect(0, 0, w, h)
+        pts.length = 0
+        raf = 0
+        return
+      }
       raf = requestAnimationFrame(loop)
       x += (tx - x) * 0.35
       y += (ty - y) * 0.35
@@ -58,7 +71,6 @@ export function BrushCursor() {
     }
     addEventListener('pointermove', move, { passive: true })
     addEventListener('resize', resize)
-    raf = requestAnimationFrame(loop)
     return () => {
       cancelAnimationFrame(raf)
       removeEventListener('pointermove', move)

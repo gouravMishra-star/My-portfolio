@@ -27,7 +27,7 @@ Everything personal lives in **`src/data/profile.ts`**: name, Japanese name, sea
 facts, social links, skills and projects. Replace the placeholder text; no other file needs to change.
 
 Contact form: set `VITE_FORM_ENDPOINT` (for example a Formspree URL) in `.env.local` and the crane form POSTs there.
-Without it, the form opens the visitor's mail app (`mailto:`).
+Without an endpoint, a configured email opens a draft. If both are missing, visitors can reach you through LinkedIn.
 
 ## What is in the box
 
@@ -37,13 +37,13 @@ Without it, the form opens the visitor's mail app (`mailto:`).
 - **GPU everything**: sakura petals (vertex-shader flutter, pointer swirl, click gusts, samurai wake), billboard blossoms,
   instanced bamboo and grass with wind, one reflective water mesh with ripple overlay, lanterns that light as you approach.
 - **Themes**: Night (default), Dawn, and Sumi-e (a custom post-processing pass turns the world into ink wash and keeps only the vermilion).
-- **Details**: ensō loader, brush-trail cursor, hanko seals, kintsugi dividers, ema plaques, shoji modal, origami-crane form,
+- **Details**: brush-trail cursor, hanko seals, kintsugi dividers, ema plaques, shoji modal, origami-crane form,
   parallax SVG footer with a koi water band.
 - **Audio** (opt-in, never autoplays): shakuhachi and koto beds crossfade per chapter, katana-swish UI sounds.
 - **Adaptive quality**: `PerformanceMonitor` steps between high, medium and low tiers (petal count, grass, bamboo, shadows,
-  reflections, bloom, depth of field, MSAA, DPR). Phones start on medium or low.
-- **Fallbacks**: no WebGL gives a CSS night scene with falling petals; `prefers-reduced-motion` calms the world,
-  disables smooth scroll, the ink animation, the cursor trail and pointer effects.
+  reflections, bloom, depth of field, MSAA, DPR). Phones use the low tier.
+- **2D mode** uses a layered landscape and native scrolling. Reduced motion and data saving select this mode on arrival. The 2D/3D button switches modes when WebGL 2 is available.
+- **Project details** support next and previous controls, left and right arrows, and Escape to close.
 
 ## Assets and pipeline
 
@@ -76,19 +76,7 @@ no sword animation.
 
 ## Performance notes
 
-Measured on the production build with Lighthouse in a **software-GL** headless Chrome (no GPU), which is the worst case
-for a WebGL page:
-
-| Category | Score |
-| --- | --- |
-| Accessibility | 97 |
-| Best practices | 100 |
-| SEO | 100 |
-| Performance (software GL) | about 57 |
-
-First contentful paint is about 2.2 s. Performance is dominated by main-thread time spent emulating the GPU; on real
-hardware the scene runs at the display refresh rate on the high tier. Bundle: about 1 MB of JS gzipped to roughly 490 kB
-(the 3D code is a lazy chunk, so the loader paints first), 2.6 MB model, about 3.6 MB of audio that is only fetched after the user opts in to sound. Japanese webfont CSS is loaded after first paint.
+The main page renders before the lazy 3D chunk and 2.6 MB model load. Music downloads only after opt-in. Japanese webfont CSS loads after first paint. Check performance on target devices after changing scene complexity.
 
 Tips if you want it lighter: lower `TIERS.high` in `src/lib/quality.ts`, set `blossomsPerTip`, or remove `DepthOfField`.
 
@@ -106,7 +94,7 @@ src/
   lib/                 path/terrain maths, palette timeline, quality tiers, audio engine, scroll (Lenis + GSAP)
   state/               zustand UI store, hot per-frame `world` state
   three/               every 3D piece (Sky, Terrain, Water, Sakura, Petals, Bamboo, Grass, Samurai, CameraRig, PostFX ...)
-  ui/                  HTML layer (sections, nav, loader, footer, modal, cursor ...)
+  ui/                  HTML layer (sections, nav, footer, modal, cursor ...)
   styles/              tokens (themes), global, ui
 scripts/               asset pipeline
 ```
